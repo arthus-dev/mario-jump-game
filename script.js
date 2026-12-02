@@ -1,19 +1,18 @@
 const mario = document.querySelector('.mario');
 const pipe = document.querySelector('.pipe');
 const scoreValue = document.getElementById('score-value');
-const gameOverImg = document.getElementById('Game-img')
+const gameOverImg = document.getElementById('game-over-img');
 
 let score = 0;
-let canScore = true; // Controle para contar apenas 1 ponto por salto
+let canScore = true;
 let isGameOver = false;
 
 function jump() {
-    if (isGameOver) return; // Nâo salta se o jogo tiver terminado
+    if (isGameOver) return;
 
     if (!mario.classList.contains('jump')) {
         mario.classList.add('jump');
 
-        // Incrementer a pontuação a cada salto
         if (canScore) {
             score++;
             scoreValue.textContent = score;
@@ -22,71 +21,69 @@ function jump() {
 
         setTimeout(() => {
             mario.classList.remove('jump');
-            canScore = true; // Libera para pontuar no próximo salta
+            canScore = true;
         }, 500);
     }
-
 }
 
-// Função para acionar o pulo
-function handleJump(event) {
-    // Se for evento de teclado, verificar se foi a seta para ccima ou espaço
+// Lógica de ações (Pulo ou Recarregar)
+function handleAction(event) {
+    if (isGameOver) {
+        // Se já deu Game Over, qualquer clique/toque recarrega a página para reiniciar
+        location.reload();
+        return;
+    }
+
     if (event.type === 'keydown') {
-        if (event.key === 'ArrowUp' || event.key === '') {
+        if (event.key === 'ArrowUp' || event.key === ' ') {
             jump();
         }
     } else {
-        // Se for toque na tela (mobile) ou clique com o mouse
         jump();
     }
 }
 
-// Loop para verificar se houve colisão a cada 10 milissegundos
+// Eventos para Computador e Celular
+document.addEventListener('keydown', handleAction);
+
+document.addEventListener('touchstart', (event) => {
+    // Evita zoom e rolagem ao tocar rápido no celular
+    if (event.cancelable) event.preventDefault();
+    handleAction(event);
+}, { passive: false });
+
+document.addEventListener('click', (event) => {
+    // Evita duplo disparo se o navegador já capturou o touchstart
+    if (event.pointerType === 'mouse') {
+        handleAction(event);
+    }
+});
+
+// Loop de colisão
 const loop = setInterval(() => {
     const pipePosition = pipe.offsetLeft;
-    // Converte a string do 'bottom' (ex: "50px") para número puro (50)
     const marioPosition = +window.getComputedStyle(mario).bottom.replace('px', '');
 
-    // Se o tubo chegar à posição do Mário (entre 0px e 120px) 
-    // E o Mário estiver numa altura menor que 80px (colisão!)
-    if (pipePosition <= 120 && pipePosition > 0 && marioPosition < 80) {
+    // Ajuste dinâmico de sensibilidade baseado no tamanho da tela
+    const isMobile = window.innerWidth <= 600;
+    const collisionPipePos = isMobile ? 80 : 120;
+    const collisionMarioHeight = isMobile ? 50 : 80;
+
+    if (pipePosition <= collisionPipePos && pipePosition > 0 && marioPosition < collisionMarioHeight) {
         isGameOver = true;
 
-        // Para a animação do tubo onde ele colidiu
         pipe.style.animation = 'none';
         pipe.style.left = `${pipePosition}px`;
 
-        // Para a animação do Mário onde ele colidiu
         mario.style.animation = 'none';
         mario.style.bottom = `${marioPosition}px`;
 
-        // Troca a imagem do Mário para a de Game Over (se tiveres uma imagem game-over.png)
-        mario.src = 'Game.png';
-        mario.style.width = '100px';
-        mario.style.marginLeft = '35px';
+        mario.src = 'mario-sad.png';
+        mario.style.width = isMobile ? '60px' : '100px';
+        mario.style.marginLeft = isMobile ? '15px' : '35px';
 
         gameOverImg.style.display = 'block';
 
-        // Para o loop de verificação
         clearInterval(loop);
     }
 }, 10);
-
-// Escuta o teclado (Computador)
-document.addEventListener('keydown', handleJump);
-
-// Escuta o toque na tela (Telemóvel / Celular)
-document.addEventListener('touchstart', (event) => {
-    // Evita comportamrntos padrão de toque duplo/zoom no navegador do celular
-    event.preventDefault();
-    jump();
-}, { passive: false });
-
-// Escuta o clique do mouse (Garante funcionsmento em dispositivo com tela toucht)
-document.addEventListener('click', jump);
-
-document.addEventListener('keydown', (event) => {
-    if (event.key === 'ArrowUp' || event.key === ' ') {
-        jump();
-    }
-});
